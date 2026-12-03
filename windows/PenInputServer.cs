@@ -28,6 +28,7 @@ internal interface IMouseInput : IDisposable
     void Move(short dx, short dy);
     void Click();
     void Scroll(short delta);
+    void SetLeftButton(bool pressed);
 }
 
 internal sealed class PenInputServer
@@ -141,7 +142,8 @@ internal sealed class PenInputServer
 
             byte[] hello = new byte[36];
             await stream.ReadExactlyAsync(hello, idle.Token).ConfigureAwait(false);
-            bool supportsScroll = hello.AsSpan(0, 4).SequenceEqual("SPM2"u8);
+            bool supportsDrag = hello.AsSpan(0, 4).SequenceEqual("SPM3"u8);
+            bool supportsScroll = supportsDrag || hello.AsSpan(0, 4).SequenceEqual("SPM2"u8);
             mouseMode = supportsScroll || hello.AsSpan(0, 4).SequenceEqual("SPM1"u8);
             if (!mouseMode && !hello.AsSpan(0, 4).SequenceEqual("SPP1"u8))
                 return;
@@ -169,7 +171,7 @@ internal sealed class PenInputServer
                 idle.CancelAfter(IdleTimeout);
                 await stream.ReadExactlyAsync(packet, idle.Token).ConfigureAwait(false);
                 bool valid = mouseMode
-                    ? ApplyMousePacket(mouse!, packet, supportsScroll)
+                    ? ApplyMousePacket(mouse!, packet, supportsScroll, supportsDrag)
                     : ApplyPenPacket(pen!, packet);
                 if (!valid)
                     return;
@@ -216,7 +218,8 @@ internal sealed class PenInputServer
         return true;
     }
 
-    private static bool ApplyMousePacket(IMouseInput mouse, ReadOnlySpan<byte> packet, bool supportsScroll)
+    private static bool ApplyMousePacket(
+        IMouseInput mouse, ReadOnlySpan<byte> packet, bool supportsScroll, bool supportsDrag)
     {
         short x = BinaryPrimitives.ReadInt16BigEndian(packet[1..]);
         short y = BinaryPrimitives.ReadInt16BigEndian(packet[3..]);
@@ -235,6 +238,9 @@ internal sealed class PenInputServer
                 return true;
             case 8 when supportsScroll && x == 0 && y != 0:
                 mouse.Scroll(y);
+                return true;
+            case 9 or 10 when supportsDrag && x == 0 && y == 0:
+                mouse.SetLeftButton(packet[0] == 9);
                 return true;
             default:
                 return false;

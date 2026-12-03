@@ -16,7 +16,7 @@ internal sealed class NativeMouseInput : IMouseInput
     private static readonly Input[] ReleaseEvent = [MouseEvent(LeftUp)];
     private readonly Input[] singleEvent = new Input[1];
     private readonly SendInputCall send;
-    private bool releasePending;
+    private bool leftButtonDown;
 
     internal delegate uint SendInputCall(uint count, Input[] events, int size);
 
@@ -43,6 +43,9 @@ internal sealed class NativeMouseInput : IMouseInput
 
     public void Click()
     {
+        if (leftButtonDown)
+            return;
+
         uint inserted = send(2, ClickEvents, InputSize);
         if (inserted == 2)
             return;
@@ -50,16 +53,25 @@ internal sealed class NativeMouseInput : IMouseInput
         int error = Marshal.GetLastPInvokeError();
         if (inserted == 1)
         {
-            releasePending = true;
-            ReleaseButton();
+            leftButtonDown = true;
+            TryReleaseLeftButton();
         }
         throw InputError(error);
     }
 
-    private void ReleaseButton()
+    public void SetLeftButton(bool pressed)
     {
-        if (releasePending && send(1, ReleaseEvent, InputSize) == 1)
-            releasePending = false;
+        if (leftButtonDown == pressed)
+            return;
+
+        SendSingle(MouseEvent(pressed ? LeftDown : LeftUp));
+        leftButtonDown = pressed;
+    }
+
+    private void TryReleaseLeftButton()
+    {
+        if (leftButtonDown && send(1, ReleaseEvent, InputSize) == 1)
+            leftButtonDown = false;
     }
 
     private void SendSingle(Input input)
@@ -81,7 +93,7 @@ internal sealed class NativeMouseInput : IMouseInput
     private static Win32Exception InputError(int error) =>
         new(error, "Windows가 마우스 입력을 받지 못했습니다.");
 
-    public void Dispose() => ReleaseButton();
+    public void Dispose() => TryReleaseLeftButton();
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct Input

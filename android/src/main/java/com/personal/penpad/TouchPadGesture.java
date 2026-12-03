@@ -7,7 +7,7 @@ final class TouchPadGesture {
 
     interface Sink {
         void move(int dx, int dy);
-        void click();
+        void setLeftButton(boolean pressed);
     }
 
     private final Sink sink;
@@ -16,6 +16,7 @@ final class TouchPadGesture {
     private final float doubleTapDistance;
     private boolean contact;
     private boolean moving;
+    private boolean leftDown;
     private double startX;
     private double startY;
     private double previousX;
@@ -39,6 +40,9 @@ final class TouchPadGesture {
         if (contact) {
             cancel();
         }
+        leftDown = pendingTap && time - tapTime <= DOUBLE_TAP_MS
+                && Math.hypot(x - tapX, y - tapY) <= doubleTapDistance;
+        pendingTap = false;
         contact = true;
         moving = false;
         startX = x;
@@ -48,6 +52,9 @@ final class TouchPadGesture {
         remainderX = 0;
         remainderY = 0;
         contactTime = time;
+        if (leftDown) {
+            sink.setLeftButton(true);
+        }
     }
 
     void move(float x, float y) {
@@ -60,7 +67,6 @@ final class TouchPadGesture {
                 return;
             }
             moving = true;
-            pendingTap = false;
             // Start at the edge of the dead zone so crossing it does not jump the cursor.
             double fraction = tapSlop / distance;
             previousX = startX + (x - startX) * fraction;
@@ -90,14 +96,11 @@ final class TouchPadGesture {
         }
         move(x, y);
         contact = false;
-        if (moving || time - contactTime > MAX_TAP_MS) {
-            pendingTap = false;
+        if (leftDown) {
+            releaseButton();
             return;
         }
-        if (pendingTap && time - tapTime <= DOUBLE_TAP_MS
-                && Math.hypot(x - tapX, y - tapY) <= doubleTapDistance) {
-            pendingTap = false;
-            sink.click();
+        if (moving || time - contactTime > MAX_TAP_MS) {
             return;
         }
         pendingTap = true;
@@ -109,5 +112,13 @@ final class TouchPadGesture {
     void cancel() {
         contact = false;
         pendingTap = false;
+        releaseButton();
+    }
+
+    private void releaseButton() {
+        if (leftDown) {
+            leftDown = false;
+            sink.setLeftButton(false);
+        }
     }
 }

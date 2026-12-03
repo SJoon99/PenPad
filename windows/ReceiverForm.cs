@@ -28,7 +28,8 @@ internal sealed class ReceiverForm : Form
     public ReceiverForm(PairingStore pairing)
     {
         this.pairing = pairing;
-        Text = "개인용 펜 입력판";
+        string version = Application.ProductVersion.Split('+', 2)[0];
+        Text = $"개인용 펜 입력판 · v{version}";
         using (Stream? icon = typeof(ReceiverForm).Assembly.GetManifestResourceStream("PenPad.AppIcon.ico"))
         {
             if (icon is not null)

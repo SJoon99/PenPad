@@ -6,6 +6,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -48,6 +49,7 @@ public final class MainActivity extends Activity {
     private static final String PEN_MODE_KEY = "pen_mode";
 
     private SharedPreferences preferences;
+    private String displayVersion;
     private EditText pairingInput;
     private RadioGroup connectionMode;
     private RadioButton usbChoice;
@@ -63,6 +65,7 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         preferences = getSharedPreferences("penpad", MODE_PRIVATE);
+        displayVersion = readDisplayVersion();
         getWindow().setStatusBarColor(BACKGROUND);
         getWindow().setNavigationBarColor(BACKGROUND);
         showSettings(null);
@@ -117,9 +120,17 @@ public final class MainActivity extends Activity {
         layout.setFocusableInTouchMode(true);
         scroll.addView(layout, new ScrollView.LayoutParams(-1, -2));
 
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = label("PenPad", 26, FOREGROUND);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        layout.addView(title);
+        heading.addView(title);
+        if (!displayVersion.isEmpty()) {
+            LinearLayout.LayoutParams versionMargin = new LinearLayout.LayoutParams(-2, -2);
+            versionMargin.setMarginStart(dp(10));
+            heading.addView(label(displayVersion, 14, SECONDARY), versionMargin);
+        }
+        layout.addView(heading);
 
         connectionMode = new RadioGroup(this);
         connectionMode.setOrientation(LinearLayout.HORIZONTAL);
@@ -193,8 +204,17 @@ public final class MainActivity extends Activity {
     }
 
     private String inputInstructions() {
-        return isTouchpad() ? "S펜을 대고 움직이면 커서 이동, 두 번 탭하면 클릭합니다. 손가락 하나로 위아래를 밀면 스크롤합니다."
+        return isTouchpad() ? "S펜을 대고 움직이면 커서가 이동합니다. 두 번 탭하면 클릭, 두 번째 탭을 댄 채 움직이면 드래그합니다. 손가락 한두 개로 스크롤합니다."
                 : "모니터 비율에 맞춘 영역에서 호버, 클릭, 드래그, 필압을 사용합니다.";
+    }
+
+    private String readDisplayVersion() {
+        try {
+            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return version == null || version.isEmpty() ? "" : "v" + version;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            return "";
+        }
     }
 
     private void pasteCode() {
@@ -271,6 +291,9 @@ public final class MainActivity extends Activity {
         controls.setPadding(dp(12), 0, dp(12), 0);
         String status = (usb ? "USB" : "Wi-Fi") + " 연결됨  ·  "
                 + (touchpad ? "터치패드" : width + " × " + height);
+        if (!displayVersion.isEmpty()) {
+            status += "  ·  " + displayVersion;
+        }
         controls.addView(label(status, 13, SECONDARY), new LinearLayout.LayoutParams(0, -2, 1));
         addButton(controls, "연결 끊기", false, touchpad ? 0 : 8, () -> disconnect(null));
         layout.addView(controls, new LinearLayout.LayoutParams(-1, -2));

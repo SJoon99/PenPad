@@ -11,7 +11,8 @@ final class TouchPadView extends View {
     private final FingerScroll scroll;
     private final float palmWidth;
     private int contactPointer = NO_POINTER;
-    private int fingerPointer = NO_POINTER;
+    private int firstFinger = NO_POINTER;
+    private int secondFinger = NO_POINTER;
 
     TouchPadView(Context context, PenConnection connection) {
         super(context);
@@ -25,8 +26,8 @@ final class TouchPadView extends View {
             }
 
             @Override
-            public void click() {
-                connection.send(PenConnection.LEFT_CLICK, 0, 0, 0);
+            public void setLeftButton(boolean pressed) {
+                connection.send(pressed ? PenConnection.LEFT_DOWN : PenConnection.LEFT_UP, 0, 0, 0);
             }
         });
         setBackgroundColor(0xff161e2b);
@@ -58,18 +59,16 @@ final class TouchPadView extends View {
     }
 
     private void beginPointer(MotionEvent event, int index) {
-        stopFingerScroll();
         if (contactPointer != NO_POINTER) {
             return;
         }
         int tool = event.getToolType(index);
         if (tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER) {
+            stopFingerScroll();
             contactPointer = event.getPointerId(index);
             gesture.begin(event.getX(index), event.getY(index), event.getEventTime());
-        } else if (isSingleFinger(event)) {
-            gesture.cancel();
-            fingerPointer = event.getPointerId(index);
-            scroll.begin(event.getX(index), event.getY(index));
+        } else {
+            updateFingerScroll(event, NO_POINTER, false);
         }
     }
 
@@ -84,21 +83,8 @@ final class TouchPadView extends View {
                 gesture.move(event.getHistoricalX(penIndex, sample), event.getHistoricalY(penIndex, sample));
             }
             gesture.move(event.getX(penIndex), event.getY(penIndex));
-        } else if (fingerPointer != NO_POINTER) {
-            if (!isSingleFinger(event) || event.getPointerId(0) != fingerPointer) {
-                stopFingerScroll();
-                return;
-            }
-            for (int sample = 0; sample < event.getHistorySize(); sample++) {
-                if (event.getHistoricalTouchMajor(0, sample) >= palmWidth) {
-                    stopFingerScroll();
-                    return;
-                }
-            }
-            for (int sample = 0; sample < event.getHistorySize(); sample++) {
-                scroll.move(event.getHistoricalX(0, sample), event.getHistoricalY(0, sample));
-            }
-            scroll.move(event.getX(0), event.getY(0));
+        } else {
+            updateFingerScroll(event, NO_POINTER, true);
         }
     }
 
@@ -110,18 +96,73 @@ final class TouchPadView extends View {
             } else {
                 contactPointer = NO_POINTER;
                 gesture.end(event.getX(index), event.getY(index), event.getEventTime());
+                updateFingerScroll(event, index, false);
             }
-        } else if (pointer == fingerPointer) {
-            if (isSingleFinger(event)) {
-                scroll.move(event.getX(index), event.getY(index));
+        } else if (contactPointer == NO_POINTER) {
+            if (event.getPointerCount() == 1 && pointer == firstFinger) {
+                updateFingerScroll(event, NO_POINTER, true);
             }
-            stopFingerScroll();
+            updateFingerScroll(event, index, false);
         }
     }
 
-    private boolean isSingleFinger(MotionEvent event) {
-        return event.getPointerCount() == 1 && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
-                && event.getTouchMajor(0) < palmWidth && !isCancelled(event);
+    private void updateFingerScroll(MotionEvent event, int liftedIndex, boolean move) {
+        int count = event.getPointerCount() - (liftedIndex == NO_POINTER ? 0 : 1);
+        if (count < 1 || count > 2 || isCancelled(event)) {
+            stopFingerScroll();
+            return;
+        }
+
+        int first = liftedIndex == 0 ? 1 : 0;
+        int second = count == 1 ? NO_POINTER : (liftedIndex == 0 || liftedIndex == 1 ? 2 : 1);
+        if (!isFinger(event, first) || (second != NO_POINTER && !isFinger(event, second))) {
+            stopFingerScroll();
+            return;
+        }
+
+        int firstId = event.getPointerId(first);
+        int secondId = second == NO_POINTER ? NO_POINTER : event.getPointerId(second);
+        float x = event.getX(first);
+        float y = event.getY(first);
+        if (second != NO_POINTER) {
+            x = (x + event.getX(second)) / 2;
+            y = (y + event.getY(second)) / 2;
+        }
+
+        boolean sameFingers = (firstId == firstFinger && secondId == secondFinger)
+                || (firstId == secondFinger && secondId == firstFinger);
+        if (!sameFingers) {
+            gesture.cancel();
+            firstFinger = firstId;
+            secondFinger = secondId;
+            scroll.begin(x, y);
+            return;
+        }
+        if (!move) {
+            return;
+        }
+
+        for (int sample = 0; sample < event.getHistorySize(); sample++) {
+            if (event.getHistoricalTouchMajor(first, sample) >= palmWidth
+                    || (second != NO_POINTER && event.getHistoricalTouchMajor(second, sample) >= palmWidth)) {
+                stopFingerScroll();
+                return;
+            }
+        }
+        for (int sample = 0; sample < event.getHistorySize(); sample++) {
+            float sampleX = event.getHistoricalX(first, sample);
+            float sampleY = event.getHistoricalY(first, sample);
+            if (second != NO_POINTER) {
+                sampleX = (sampleX + event.getHistoricalX(second, sample)) / 2;
+                sampleY = (sampleY + event.getHistoricalY(second, sample)) / 2;
+            }
+            scroll.move(sampleX, sampleY);
+        }
+        scroll.move(x, y);
+    }
+
+    private boolean isFinger(MotionEvent event, int index) {
+        return event.getToolType(index) == MotionEvent.TOOL_TYPE_FINGER && event.getTouchMajor(index) < palmWidth;
     }
 
     private static boolean isCancelled(MotionEvent event) {
@@ -129,7 +170,8 @@ final class TouchPadView extends View {
     }
 
     private void stopFingerScroll() {
-        fingerPointer = NO_POINTER;
+        firstFinger = NO_POINTER;
+        secondFinger = NO_POINTER;
         scroll.cancel();
     }
 

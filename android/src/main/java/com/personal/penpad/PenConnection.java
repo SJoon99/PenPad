@@ -31,13 +31,15 @@ final class PenConnection {
     static final int RELATIVE_MOVE = 6;
     static final int LEFT_CLICK = 7;
     static final int WHEEL = 8;
+    static final int LEFT_DOWN = 9;
+    static final int LEFT_UP = 10;
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int HANDSHAKE_TIMEOUT_MS = 8_000;
     private static final int MAX_PENDING = 128;
     private static final long HEARTBEAT_NANOS = TimeUnit.SECONDS.toNanos(1);
     private static final byte[] PEN_MAGIC = {'S', 'P', 'P', '1'};
-    private static final byte[] TOUCHPAD_MAGIC = {'S', 'P', 'M', '2'};
+    private static final byte[] TOUCHPAD_MAGIC = {'S', 'P', 'M', '3'};
     private static final Frame HEARTBEAT = new Frame(0, 0, 0, 0);
 
     interface Listener {
@@ -138,7 +140,7 @@ final class PenConnection {
                 int height = input.readInt();
                 awaitingReply = false;
                 if (status != 0) {
-                    stop(touchpad ? "PC가 터치패드 연결을 거절했습니다. 수신기의 손가락 스크롤 지원 여부와 등록된 탭, 연결 코드를 확인해 주세요."
+                    stop(touchpad ? "PC가 터치패드 연결을 거절했습니다. PC에 등록된 탭과 연결 코드를 확인해 주세요."
                             : "PC가 연결을 거절했습니다. 등록된 탭과 연결 코드를 확인해 주세요.");
                     return;
                 }
@@ -158,7 +160,7 @@ final class PenConnection {
                     : "PC가 응답하지 않습니다. 같은 Wi-Fi와 Windows 수신기를 확인해 주세요.");
         } catch (IOException exception) {
             if (touchpad && awaitingReply) {
-                stop("PC가 터치패드 연결에 응답하기 전에 연결을 종료했습니다. Windows 수신기의 손가락 스크롤 지원 여부를 확인해 주세요.");
+                stop("PC가 터치패드 연결을 종료했습니다. Windows 수신기가 0.2.2 이상인지 확인해 주세요.");
             } else {
                 stop(usb ? "USB로 PC에 연결하지 못했습니다. 케이블과 USB 연결 준비를 확인해 주세요."
                         : "PC에 연결하지 못했습니다. Wi-Fi와 Windows 수신기를 확인해 주세요.");
