@@ -32,3 +32,8 @@ python build_android.py --jdk <JDK폴더> --android-jar <android.jar> --build-to
 - 산출물 — `PenPad-Android.apk`
 - 덮어쓰기 조건 — 이전 APK와 같은 서명 키
 - 배포 제외 — 개인 서명 키 · 페어링 정보
+
+## iPadOS 개발판
+
+- Xcode 프로젝트 — `ios/PenPad.xcodeproj`
+- iOS/iPadOS 미테스트 · [빌드 및 설치 안내](ios/README.ko.md)

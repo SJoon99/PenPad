@@ -1,0 +1,226 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A7295B100000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000011 /* AppDelegate.swift */; };
+		A7295B100000000000000002 /* PenPadViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000012 /* PenPadViewController.swift */; };
+		A7295B100000000000000003 /* PenPadView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000013 /* PenPadView.swift */; };
+		A7295B100000000000000004 /* PadGestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000014 /* PadGestures.swift */; };
+		A7295B100000000000000005 /* PenPadProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000015 /* PenPadProtocol.swift */; };
+		A7295B100000000000000006 /* PenConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000016 /* PenConnection.swift */; };
+		A7295B100000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A7295B100000000000000017 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A7295B100000000000000011 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A7295B100000000000000012 /* PenPadViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PenPadViewController.swift; sourceTree = "<group>"; };
+		A7295B100000000000000013 /* PenPadView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PenPadView.swift; sourceTree = "<group>"; };
+		A7295B100000000000000014 /* PadGestures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadGestures.swift; sourceTree = "<group>"; };
+		A7295B100000000000000015 /* PenPadProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PenPadProtocol.swift; sourceTree = "<group>"; };
+		A7295B100000000000000016 /* PenConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PenConnection.swift; sourceTree = "<group>"; };
+		A7295B100000000000000017 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A7295B100000000000000018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A7295B100000000000000019 /* PenPad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PenPad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A7295B100000000000000021 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A7295B100000000000000031 = {
+			isa = PBXGroup;
+			children = (
+				A7295B100000000000000032 /* PenPad */,
+				A7295B100000000000000033 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A7295B100000000000000032 /* PenPad */ = {
+			isa = PBXGroup;
+			children = (
+				A7295B100000000000000011 /* AppDelegate.swift */,
+				A7295B100000000000000012 /* PenPadViewController.swift */,
+				A7295B100000000000000013 /* PenPadView.swift */,
+				A7295B100000000000000014 /* PadGestures.swift */,
+				A7295B100000000000000015 /* PenPadProtocol.swift */,
+				A7295B100000000000000016 /* PenConnection.swift */,
+				A7295B100000000000000017 /* Assets.xcassets */,
+				A7295B100000000000000018 /* Info.plist */,
+			);
+			path = PenPad;
+			sourceTree = "<group>";
+		};
+		A7295B100000000000000033 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A7295B100000000000000019 /* PenPad.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A7295B100000000000000041 /* PenPad */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A7295B100000000000000072 /* Build configuration list for PBXNativeTarget "PenPad" */;
+			buildPhases = (
+				A7295B100000000000000051 /* Sources */,
+				A7295B100000000000000021 /* Frameworks */,
+				A7295B100000000000000052 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = PenPad;
+			productName = PenPad;
+			productReference = A7295B100000000000000019 /* PenPad.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A7295B100000000000000042 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+			};
+			buildConfigurationList = A7295B100000000000000071 /* Build configuration list for PBXProject "PenPad" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ko;
+			hasScannedForEncodings = 0;
+			knownRegions = (ko, en, Base);
+			mainGroup = A7295B100000000000000031;
+			productRefGroup = A7295B100000000000000033 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A7295B100000000000000041 /* PenPad */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A7295B100000000000000052 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7295B100000000000000007 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A7295B100000000000000051 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7295B100000000000000001 /* AppDelegate.swift in Sources */,
+				A7295B100000000000000002 /* PenPadViewController.swift in Sources */,
+				A7295B100000000000000003 /* PenPadView.swift in Sources */,
+				A7295B100000000000000004 /* PadGestures.swift in Sources */,
+				A7295B100000000000000005 /* PenPadProtocol.swift in Sources */,
+				A7295B100000000000000006 /* PenConnection.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A7295B100000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A7295B100000000000000062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A7295B100000000000000063 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PenPad/Info.plist;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.penpad.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = 2;
+			};
+			name = Debug;
+		};
+		A7295B100000000000000064 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = PenPad/Info.plist;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.personal.penpad.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = 2;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A7295B100000000000000071 /* Build configuration list for PBXProject "PenPad" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7295B100000000000000061 /* Debug */,
+				A7295B100000000000000062 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A7295B100000000000000072 /* Build configuration list for PBXNativeTarget "PenPad" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A7295B100000000000000063 /* Debug */,
+				A7295B100000000000000064 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A7295B100000000000000042 /* Project object */;
+}

@@ -4,13 +4,16 @@
 
 <h1 align="center">PenPad</h1>
 
-<p align="center">PC 화면을 보며 갤럭시 탭을 S펜 입력판으로</p>
+<p align="center">PC 화면을 보며 갤럭시 탭과 iPad를 펜 입력판으로</p>
 
 <p align="center">
   <a href="https://github.com/SJoon99/PenPad/releases/latest">Windows·Android 다운로드</a>
   · <a href="delivery/README.ko.md">빠른 시작</a>
+  · <a href="ios/README.ko.md">iPadOS 개발판</a>
   · <a href="CHANGELOG.md">변경 기록</a>
 </p>
+
+> **iOS/iPadOS 미테스트** — iPad 앱 개발 소스 · Xcode 빌드와 실기기 검증 대기. [iPad 설치·연결 안내](ios/README.ko.md)
 
 ## 실행 화면
 
