@@ -157,13 +157,13 @@ final class PenConnection {
             stop("PC의 인증 정보를 확인할 수 없습니다. 수신기의 연결 코드를 다시 읽어 주세요.");
         } catch (SocketTimeoutException exception) {
             stop(usb ? "USB 연결이 응답하지 않습니다. PC에서 USB 연결 준비를 다시 실행해 주세요."
-                    : "PC가 응답하지 않습니다. 같은 Wi-Fi와 Windows 수신기를 확인해 주세요.");
+                    : "PC가 응답하지 않습니다. 같은 Wi-Fi와 PC 수신기를 확인해 주세요.");
         } catch (IOException exception) {
             if (touchpad && awaitingReply) {
-                stop("PC가 터치패드 연결을 종료했습니다. Windows 수신기가 0.2.2 이상인지 확인해 주세요.");
+                stop("PC가 터치패드 연결을 종료했습니다. PC 수신기가 최신 버전인지 확인해 주세요.");
             } else {
                 stop(usb ? "USB로 PC에 연결하지 못했습니다. 케이블과 USB 연결 준비를 확인해 주세요."
-                        : "PC에 연결하지 못했습니다. Wi-Fi와 Windows 수신기를 확인해 주세요.");
+                        : "PC에 연결하지 못했습니다. Wi-Fi와 PC 수신기를 확인해 주세요.");
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();

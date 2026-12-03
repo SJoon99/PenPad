@@ -37,3 +37,8 @@ python build_android.py --jdk <JDK폴더> --android-jar <android.jar> --build-to
 
 - Xcode 프로젝트 — `ios/PenPad.xcodeproj`
 - iOS/iPadOS 미테스트 · [빌드 및 설치 안내](ios/README.ko.md)
+
+## Linux 개발판
+
+- 실행 파일 — `python3 linux/penpad.py` · [설치 및 연결 안내](linux/README.ko.md)
+- 호환성 테스트 — `python3 -m unittest discover -s linux/tests -v`

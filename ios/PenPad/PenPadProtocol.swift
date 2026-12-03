@@ -139,15 +139,15 @@ enum PenPadProtocolError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidCode:
-            return "Windows 수신기의 연결 코드를 확인해 주세요."
+            return "PC 수신기의 연결 코드를 확인해 주세요."
         case .invalidAddress:
-            return "Windows 수신기에서 로컬 네트워크 주소를 선택하고 새 연결 코드를 사용해 주세요."
+            return "PC 수신기에서 로컬 네트워크 주소를 선택하고 새 연결 코드를 사용해 주세요."
         case .invalidInstallID:
             return "기기 식별 정보를 읽을 수 없습니다."
         case .invalidReply:
-            return "Windows 수신기의 응답을 읽을 수 없습니다."
+            return "PC 수신기의 응답을 읽을 수 없습니다."
         case .rejected:
-            return "Windows 수신기가 연결을 거절했습니다. 연결 코드와 등록된 기기를 확인해 주세요."
+            return "PC 수신기가 연결을 거절했습니다. 연결 코드와 등록된 기기를 확인해 주세요."
         }
     }
 }
