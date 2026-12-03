@@ -7,7 +7,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.2.2</Version>
+    <Version>0.2.3</Version>
     <ApplicationIcon>Assets\PenPad.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

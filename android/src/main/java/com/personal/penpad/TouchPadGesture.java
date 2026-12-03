@@ -1,8 +1,8 @@
 package com.personal.penpad;
 
 final class TouchPadGesture {
-    private static final long MAX_TAP_MS = 200;
-    private static final long DOUBLE_TAP_MS = 300;
+    private static final long MAX_TAP_MS = 250;
+    private static final long DOUBLE_TAP_MS = 400;
     private static final double MOUSE_UNITS_PER_DP = 2;
 
     interface Sink {
@@ -12,10 +12,12 @@ final class TouchPadGesture {
 
     private final Sink sink;
     private final float density;
-    private final float tapSlop;
+    private final float movementSlop;
+    private final double tapSlopSquared;
     private final float doubleTapDistance;
     private boolean contact;
     private boolean moving;
+    private boolean tapDrifted;
     private boolean leftDown;
     private double startX;
     private double startY;
@@ -32,8 +34,10 @@ final class TouchPadGesture {
     TouchPadGesture(float density, Sink sink) {
         this.density = density;
         this.sink = sink;
-        tapSlop = 6 * density;
-        doubleTapDistance = 24 * density;
+        movementSlop = 6 * density;
+        double tapSlop = 8 * density;
+        tapSlopSquared = tapSlop * tapSlop;
+        doubleTapDistance = 36 * density;
     }
 
     void begin(float x, float y, long time) {
@@ -45,6 +49,7 @@ final class TouchPadGesture {
         pendingTap = false;
         contact = true;
         moving = false;
+        tapDrifted = false;
         startX = x;
         startY = y;
         previousX = x;
@@ -61,16 +66,19 @@ final class TouchPadGesture {
         if (!contact) {
             return;
         }
+        double offsetX = x - startX;
+        double offsetY = y - startY;
+        double distanceSquared = offsetX * offsetX + offsetY * offsetY;
+        tapDrifted |= distanceSquared > tapSlopSquared;
         if (!moving) {
-            double distance = Math.hypot(x - startX, y - startY);
-            if (distance <= tapSlop) {
+            if (distanceSquared <= movementSlop * movementSlop) {
                 return;
             }
             moving = true;
             // Start at the edge of the dead zone so crossing it does not jump the cursor.
-            double fraction = tapSlop / distance;
-            previousX = startX + (x - startX) * fraction;
-            previousY = startY + (y - startY) * fraction;
+            double fraction = movementSlop / Math.sqrt(distanceSquared);
+            previousX = startX + offsetX * fraction;
+            previousY = startY + offsetY * fraction;
         }
 
         double deltaX = (x - previousX) / density * MOUSE_UNITS_PER_DP + remainderX;
@@ -100,7 +108,7 @@ final class TouchPadGesture {
             releaseButton();
             return;
         }
-        if (moving || time - contactTime > MAX_TAP_MS) {
+        if (tapDrifted || time - contactTime > MAX_TAP_MS) {
             return;
         }
         pendingTap = true;
@@ -111,8 +119,12 @@ final class TouchPadGesture {
 
     void cancel() {
         contact = false;
-        pendingTap = false;
+        cancelPendingTap();
         releaseButton();
+    }
+
+    void cancelPendingTap() {
+        pendingTap = false;
     }
 
     private void releaseButton() {

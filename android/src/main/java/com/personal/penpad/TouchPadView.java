@@ -18,7 +18,6 @@ final class TouchPadView extends View {
         super(context);
         float density = getResources().getDisplayMetrics().density;
         palmWidth = 48 * density;
-        scroll = new FingerScroll(density, delta -> connection.send(PenConnection.WHEEL, 0, delta, 0));
         gesture = new TouchPadGesture(density, new TouchPadGesture.Sink() {
             @Override
             public void move(int dx, int dy) {
@@ -29,6 +28,10 @@ final class TouchPadView extends View {
             public void setLeftButton(boolean pressed) {
                 connection.send(pressed ? PenConnection.LEFT_DOWN : PenConnection.LEFT_UP, 0, 0, 0);
             }
+        });
+        scroll = new FingerScroll(density, delta -> {
+            gesture.cancelPendingTap();
+            connection.send(PenConnection.WHEEL, 0, delta, 0);
         });
         setBackgroundColor(0xff161e2b);
         setContentDescription("S펜 터치패드");
@@ -50,7 +53,11 @@ final class TouchPadView extends View {
                 endPointer(event, index);
                 break;
             case MotionEvent.ACTION_CANCEL:
-                releaseGesture();
+                if (contactPointer != NO_POINTER) {
+                    releaseGesture();
+                } else {
+                    stopFingerScroll();
+                }
                 break;
             default:
                 break;
@@ -132,7 +139,6 @@ final class TouchPadView extends View {
         boolean sameFingers = (firstId == firstFinger && secondId == secondFinger)
                 || (firstId == secondFinger && secondId == firstFinger);
         if (!sameFingers) {
-            gesture.cancel();
             firstFinger = firstId;
             secondFinger = secondId;
             scroll.begin(x, y);
