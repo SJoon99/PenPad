@@ -16,3 +16,5 @@ __pycache__/
 local.properties
 password.txt
 pairing.json
+pairing.lock
+receiver.pem

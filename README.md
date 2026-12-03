@@ -9,11 +9,14 @@
 <p align="center">
   <a href="https://github.com/SJoon99/PenPad/releases/latest">Windows·Android 다운로드</a>
   · <a href="delivery/README.ko.md">빠른 시작</a>
+  · <a href="linux/README.ko.md">Linux 개발판</a>
   · <a href="ios/README.ko.md">iPadOS 개발판</a>
   · <a href="CHANGELOG.md">변경 기록</a>
 </p>
 
 > **iOS/iPadOS 미테스트** — iPad 앱 개발 소스 · Xcode 빌드와 실기기 검증 대기. [iPad 설치·연결 안내](ios/README.ko.md)
+>
+> **Linux 개발판** — 터미널 수신기 · Wayland/X11 대상 · 실제 데스크톱과 탭 연결 검증 대기. [Linux 설치·연결 안내](linux/README.ko.md)
 
 ## 실행 화면
 
@@ -21,7 +24,7 @@
 | :---: | :---: |
 | <img src="docs/images/windows-receiver.png" width="360" alt="PenPad Windows 수신기의 모니터 선택 및 연결 화면"> | <img src="docs/images/android-connect.png" width="440" alt="갤럭시 탭용 PenPad 앱의 Wi-Fi·USB와 입력 모드 선택 화면"> |
 
-## 설치·연결
+## Windows·갤럭시 탭 설치·연결
 
 - **지원 기기** — Windows 10(1809 이상)·11 x64 · Android 9 이상 S펜 지원 갤럭시 탭
 - **PC** — `PenPad-Setup-x64.exe` 실행 → 시작 메뉴 **PenPad** → PC 모니터 선택
@@ -29,7 +32,7 @@
 
 ```mermaid
 flowchart LR
-    tab["갤럭시 탭 · S펜과 손가락"] -->|"같은 Wi-Fi 또는 USB"| pc["Windows 수신기"]
+    tab["갤럭시 탭 · iPad"] -->|"Wi-Fi 또는 Android USB"| pc["Windows · Linux 수신기"]
     pc --> output["PC의 커서 · 스크롤 · 필압"]
 ```
 
@@ -48,7 +51,7 @@ flowchart LR
 | 터치패드 | 같은 곳에 S펜 빠르게 두 번 탭 | 왼쪽 클릭 |
 | 터치패드 | 두 번째 탭에서 펜을 댄 채 이동 | 드래그 · 펜을 떼면 놓기 |
 | 터치패드 | 손가락 한두 개로 위아래 밀기 | 세로 스크롤 |
-| 펜 태블릿 | 펜을 띄우거나 화면에 대기 | 호버 · 클릭 · 드래그 · Windows Ink 필압 |
+| 펜 태블릿 | 펜을 띄우거나 화면에 대기 | 호버 · 클릭 · 드래그 · 필압 |
 
 - **터치패드** — 탭 입력면 전체 사용 · 펜 접촉 중 손가락 스크롤 일시 중지
 - **펜 태블릿** — 선택한 PC 모니터 비율에 맞춘 입력 영역
@@ -56,6 +59,6 @@ flowchart LR
 ## 업데이트·버전 확인
 
 - **업데이트** — 시작 메뉴 **PenPad Updates** → Windows 설치 파일 실행 → 탭 APK **업데이트**
-- **버전 확인** — Windows 창 제목 · 갤럭시 탭 연결 화면과 상태 줄
+- **버전 확인** — Windows 창 제목 · 갤럭시 탭 연결 화면과 상태 줄 · Linux 실행 화면
 
 [소스 빌드](BUILD.ko.md) · [변경 기록](CHANGELOG.md)

@@ -130,7 +130,7 @@ final class PenConnection: @unchecked Sendable {
             connection.send(content: authorization, completion: .contentProcessed { [weak self] error in
                 guard let self, self.state == .authorizing else { return }
                 if error != nil {
-                    self.finish("Windows 수신기에 연결 코드를 보낼 수 없습니다.")
+                    self.finish("PC 수신기에 연결 코드를 보낼 수 없습니다.")
                 } else {
                     self.readReply()
                 }
@@ -143,9 +143,9 @@ final class PenConnection: @unchecked Sendable {
             }
         case .failed(let error):
             if case .tls = error {
-                finish("PC의 보안 연결을 확인할 수 없습니다. Windows 수신기의 최신 QR을 사용해 주세요.")
+                finish("PC의 보안 연결을 확인할 수 없습니다. PC 수신기에 표시된 QR을 사용해 주세요.")
             } else {
-                finish("PC 연결이 끊겼습니다. Windows 수신기와 네트워크를 확인해 주세요.")
+                finish("PC 연결이 끊겼습니다. PC 수신기와 네트워크를 확인해 주세요.")
             }
         case .cancelled:
             finish(nil)

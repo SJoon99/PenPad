@@ -36,7 +36,7 @@ final class PenPadViewController: UIViewController, UITextFieldDelegate, DataSca
         modes.accessibilityLabel = "입력 모드"
         modes.addTarget(self, action: #selector(selectMode(_:)), for: .valueChanged)
         content.addArrangedSubview(modes)
-        content.addArrangedSubview(label("같은 네트워크에서 Windows 수신기의 연결을 열고 QR을 스캔하세요.",
+        content.addArrangedSubview(label("PC와 같은 네트워크에 연결하고 수신기에 표시된 QR을 스캔하세요.",
                                          style: .body, color: .secondaryLabel))
 
         let field = UITextField()
@@ -119,7 +119,7 @@ final class PenPadViewController: UIViewController, UITextFieldDelegate, DataSca
         let progress = UIActivityIndicatorView(style: .medium)
         progress.startAnimating()
         waiting.addArrangedSubview(progress)
-        waiting.addArrangedSubview(label("Windows 수신기 연결 중", style: .headline))
+        waiting.addArrangedSubview(label("PC 수신기 연결 중", style: .headline))
         waiting.addArrangedSubview(button("취소", action: #selector(cancelConnection)))
         connection.start()
     }

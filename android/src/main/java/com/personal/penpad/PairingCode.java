@@ -24,7 +24,7 @@ final class PairingCode {
         }
         String[] fields = text.trim().split(":", -1);
         if (fields.length != 5 || !PREFIX.equals(fields[0]) || !fields[2].matches("[0-9]{1,5}")) {
-            throw new IllegalArgumentException("Windows 수신기에 표시된 연결 코드를 확인해 주세요.");
+            throw new IllegalArgumentException("PC 수신기에 표시된 연결 코드를 확인해 주세요.");
         }
         int port = Integer.parseInt(fields[2]);
         if (port < 1 || port > 65535) {
