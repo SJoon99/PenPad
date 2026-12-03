@@ -103,7 +103,6 @@ public final class MainActivity extends Activity {
     }
 
     private void showSettings(String message) {
-        setPadFullscreen(false);
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BACKGROUND);
@@ -172,6 +171,7 @@ public final class MainActivity extends Activity {
         layout.addView(errorText);
         showError(message);
         setContentView(scroll);
+        setPadFullscreen(false);
         layout.requestFocus();
     }
 
@@ -353,8 +353,9 @@ public final class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void setPadFullscreen(boolean immersive) {
+        View decor = getWindow().getDecorView();
         if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = getWindow().getInsetsController();
+            WindowInsetsController controller = decor.getWindowInsetsController();
             if (controller != null) {
                 if (immersive) {
                     controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -364,7 +365,7 @@ public final class MainActivity extends Activity {
                 }
             }
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(immersive
+            decor.setSystemUiVisibility(immersive
                     ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                             | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                     : 0);
