@@ -28,12 +28,16 @@ final class PenConnection {
     static final int DRAG = 3;
     static final int UP = 4;
     static final int LEAVE = 5;
+    static final int RELATIVE_MOVE = 6;
+    static final int LEFT_CLICK = 7;
+    static final int WHEEL = 8;
 
     private static final int CONNECT_TIMEOUT_MS = 5_000;
     private static final int HANDSHAKE_TIMEOUT_MS = 8_000;
     private static final int MAX_PENDING = 128;
     private static final long HEARTBEAT_NANOS = TimeUnit.SECONDS.toNanos(1);
-    private static final byte[] MAGIC = {'S', 'P', 'P', '1'};
+    private static final byte[] PEN_MAGIC = {'S', 'P', 'P', '1'};
+    private static final byte[] TOUCHPAD_MAGIC = {'S', 'P', 'M', '2'};
     private static final Frame HEARTBEAT = new Frame(0, 0, 0, 0);
 
     interface Listener {
@@ -43,6 +47,7 @@ final class PenConnection {
 
     private final PairingCode code;
     private final boolean usb;
+    private final boolean touchpad;
     private final byte[] installId;
     private final Listener listener;
     private final Object lock = new Object();
@@ -52,11 +57,16 @@ final class PenConnection {
     private String stopReason;
 
     PenConnection(PairingCode code, boolean usb, byte[] installId, Listener listener) {
+        this(code, usb, installId, false, listener);
+    }
+
+    PenConnection(PairingCode code, boolean usb, byte[] installId, boolean touchpad, Listener listener) {
         if (installId.length != 16) {
             throw new IllegalArgumentException("설치 식별자가 올바르지 않습니다.");
         }
         this.code = code;
         this.usb = usb;
+        this.touchpad = touchpad;
         this.installId = installId.clone();
         this.listener = listener;
     }
@@ -72,15 +82,23 @@ final class PenConnection {
                 return;
             }
             Frame previous = outgoing.peekLast();
-            if (frame.isMove() && previous != null && previous.kind == kind) {
-                outgoing.removeLast();
+            if (previous != null && previous.kind == kind) {
+                Frame combined = previous.coalesce(frame);
+                if (combined != null) {
+                    outgoing.removeLast();
+                    if (!combined.isAdditive() || combined.x != 0 || combined.y != 0) {
+                        outgoing.addLast(combined);
+                    }
+                    lock.notifyAll();
+                    return;
+                }
             }
             if (outgoing.size() < MAX_PENDING) {
                 outgoing.addLast(frame);
                 lock.notifyAll();
                 return;
             }
-            if (frame.isMove()) {
+            if (frame.isPenMove()) {
                 return;
             }
         }
@@ -92,6 +110,7 @@ final class PenConnection {
     }
 
     private void run() {
+        boolean awaitingReply = false;
         try (Socket raw = new Socket()) {
             synchronized (lock) {
                 if (stopped) {
@@ -112,12 +131,15 @@ final class PenConnection {
                 tls.startHandshake();
                 DataInputStream input = new DataInputStream(tls.getInputStream());
                 OutputStream output = tls.getOutputStream();
+                awaitingReply = true;
                 sendAuthorization(output);
                 int status = input.readUnsignedByte();
                 int width = input.readInt();
                 int height = input.readInt();
+                awaitingReply = false;
                 if (status != 0) {
-                    stop("PC가 연결을 거절했습니다. 등록된 탭과 연결 코드를 확인해 주세요.");
+                    stop(touchpad ? "PC가 터치패드 연결을 거절했습니다. 수신기의 손가락 스크롤 지원 여부와 등록된 탭, 연결 코드를 확인해 주세요."
+                            : "PC가 연결을 거절했습니다. 등록된 탭과 연결 코드를 확인해 주세요.");
                     return;
                 }
                 if (width <= 0 || height <= 0) {
@@ -135,8 +157,12 @@ final class PenConnection {
             stop(usb ? "USB 연결이 응답하지 않습니다. PC에서 USB 연결 준비를 다시 실행해 주세요."
                     : "PC가 응답하지 않습니다. 같은 Wi-Fi와 Windows 수신기를 확인해 주세요.");
         } catch (IOException exception) {
-            stop(usb ? "USB로 PC에 연결하지 못했습니다. 케이블과 USB 연결 준비를 확인해 주세요."
-                    : "PC에 연결하지 못했습니다. Wi-Fi와 Windows 수신기를 확인해 주세요.");
+            if (touchpad && awaitingReply) {
+                stop("PC가 터치패드 연결에 응답하기 전에 연결을 종료했습니다. Windows 수신기의 손가락 스크롤 지원 여부를 확인해 주세요.");
+            } else {
+                stop(usb ? "USB로 PC에 연결하지 못했습니다. 케이블과 USB 연결 준비를 확인해 주세요."
+                        : "PC에 연결하지 못했습니다. Wi-Fi와 Windows 수신기를 확인해 주세요.");
+            }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             stop("PC 연결이 종료되었습니다.");
@@ -161,7 +187,7 @@ final class PenConnection {
     }
 
     private void sendAuthorization(OutputStream output) throws IOException {
-        byte[] payload = Arrays.copyOf(MAGIC, 36);
+        byte[] payload = Arrays.copyOf(touchpad ? TOUCHPAD_MAGIC : PEN_MAGIC, 36);
         System.arraycopy(code.token, 0, payload, 4, 16);
         System.arraycopy(installId, 0, payload, 20, 16);
         output.write(payload);
@@ -239,8 +265,28 @@ final class PenConnection {
             this.pressure = pressure;
         }
 
-        boolean isMove() {
+        boolean isPenMove() {
             return kind == HOVER || kind == DRAG;
+        }
+
+        boolean isAdditive() {
+            return kind == RELATIVE_MOVE || kind == WHEEL;
+        }
+
+        Frame coalesce(Frame next) {
+            if (isPenMove()) {
+                return next;
+            }
+            if (!isAdditive()) {
+                return null;
+            }
+            int combinedX = x + next.x;
+            int combinedY = y + next.y;
+            if (combinedX < Short.MIN_VALUE || combinedX > Short.MAX_VALUE
+                    || combinedY < Short.MIN_VALUE || combinedY > Short.MAX_VALUE) {
+                return null;
+            }
+            return new Frame(kind, combinedX, combinedY, 0);
         }
 
         void encodeInto(byte[] bytes) {

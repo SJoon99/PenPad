@@ -45,15 +45,18 @@ public final class MainActivity extends Activity {
     private static final int SCAN_REQUEST = 1;
     private static final String CODE_KEY = "pairing_code";
     private static final String USB_KEY = "usb";
+    private static final String PEN_MODE_KEY = "pen_mode";
 
     private SharedPreferences preferences;
     private EditText pairingInput;
     private RadioGroup connectionMode;
     private RadioButton usbChoice;
+    private RadioGroup inputMode;
+    private RadioButton touchpadChoice;
     private TextView explanation;
     private TextView errorText;
     private PenConnection connection;
-    private PenPadView pad;
+    private View pad;
     private long attempt;
 
     @Override
@@ -120,14 +123,8 @@ public final class MainActivity extends Activity {
 
         connectionMode = new RadioGroup(this);
         connectionMode.setOrientation(LinearLayout.HORIZONTAL);
-        RadioButton wifiChoice = new RadioButton(this);
-        wifiChoice.setId(View.generateViewId());
-        wifiChoice.setText("Wi-Fi");
-        tintRadio(wifiChoice);
-        usbChoice = new RadioButton(this);
-        usbChoice.setId(View.generateViewId());
-        usbChoice.setText("USB");
-        tintRadio(usbChoice);
+        RadioButton wifiChoice = choice("Wi-Fi");
+        usbChoice = choice("USB");
         connectionMode.addView(wifiChoice);
         connectionMode.addView(usbChoice);
         connectionMode.check(preferences.getBoolean(USB_KEY, false) ? usbChoice.getId() : wifiChoice.getId());
@@ -137,6 +134,18 @@ public final class MainActivity extends Activity {
         layout.addView(explanation);
         updateExplanation();
         connectionMode.setOnCheckedChangeListener((group, id) -> updateExplanation());
+
+        inputMode = new RadioGroup(this);
+        inputMode.setOrientation(LinearLayout.HORIZONTAL);
+        touchpadChoice = choice("터치패드");
+        RadioButton penChoice = choice("펜 태블릿");
+        inputMode.addView(touchpadChoice);
+        inputMode.addView(penChoice);
+        inputMode.check(preferences.getBoolean(PEN_MODE_KEY, false) ? penChoice.getId() : touchpadChoice.getId());
+        layout.addView(inputMode);
+        TextView inputExplanation = label(inputInstructions(), 14, SECONDARY);
+        layout.addView(inputExplanation);
+        inputMode.setOnCheckedChangeListener((group, id) -> inputExplanation.setText(inputInstructions()));
 
         pairingInput = new EditText(this);
         pairingInput.setSingleLine(true);
@@ -183,6 +192,11 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String inputInstructions() {
+        return isTouchpad() ? "S펜을 대고 움직이면 커서 이동, 두 번 탭하면 클릭합니다. 손가락 하나로 위아래를 밀면 스크롤합니다."
+                : "모니터 비율에 맞춘 영역에서 호버, 클릭, 드래그, 필압을 사용합니다.";
+    }
+
     private void pasteCode() {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData text = clipboard.getPrimaryClip();
@@ -212,20 +226,22 @@ public final class MainActivity extends Activity {
             return;
         }
         boolean usb = isUsb();
+        boolean touchpad = isTouchpad();
         if (!usb && code.address(false).isLoopbackAddress()) {
             showError("이 코드는 USB 연결용입니다. USB를 선택하거나 수신기의 Wi-Fi 주소를 설정하세요.");
             return;
         }
-        preferences.edit().putString(CODE_KEY, text).putBoolean(USB_KEY, usb).apply();
+        preferences.edit().putString(CODE_KEY, text).putBoolean(USB_KEY, usb)
+                .putBoolean(PEN_MODE_KEY, !touchpad).apply();
         InputMethodManager keyboard = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         keyboard.hideSoftInputFromWindow(pairingInput.getWindowToken(), 0);
         long currentAttempt = ++attempt;
-        connection = new PenConnection(code, usb, installId, new PenConnection.Listener() {
+        connection = new PenConnection(code, usb, installId, touchpad, new PenConnection.Listener() {
             @Override
             public void onConnected(int width, int height) {
                 runOnUiThread(() -> {
                     if (attempt == currentAttempt && connection != null && !isFinishing()) {
-                        showPad(usb, width, height);
+                        showPad(usb, touchpad, width, height);
                     }
                 });
             }
@@ -248,16 +264,17 @@ public final class MainActivity extends Activity {
         connection.start();
     }
 
-    private void showPad(boolean usb, int width, int height) {
+    private void showPad(boolean usb, boolean touchpad, int width, int height) {
         LinearLayout layout = baseLayout();
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setPadding(dp(12), 0, dp(12), 0);
-        String status = (usb ? "USB" : "Wi-Fi") + " 연결됨  ·  " + width + " × " + height;
+        String status = (usb ? "USB" : "Wi-Fi") + " 연결됨  ·  "
+                + (touchpad ? "터치패드" : width + " × " + height);
         controls.addView(label(status, 13, SECONDARY), new LinearLayout.LayoutParams(0, -2, 1));
-        addButton(controls, "연결 끊기", false, () -> disconnect(null));
+        addButton(controls, "연결 끊기", false, touchpad ? 0 : 8, () -> disconnect(null));
         layout.addView(controls, new LinearLayout.LayoutParams(-1, -2));
-        pad = new PenPadView(this, connection, width, height);
+        pad = touchpad ? new TouchPadView(this, connection) : new PenPadView(this, connection, width, height);
         layout.addView(pad, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(layout);
         setPadFullscreen(true);
@@ -265,10 +282,12 @@ public final class MainActivity extends Activity {
 
     private void disconnect(String message) {
         attempt++;
-        if (pad != null) {
-            pad.releasePen();
-            pad = null;
+        if (pad instanceof PenPadView) {
+            ((PenPadView) pad).releasePen();
+        } else if (pad instanceof TouchPadView) {
+            ((TouchPadView) pad).releaseGesture();
         }
+        pad = null;
         if (connection != null) {
             connection.close();
             connection = null;
@@ -304,6 +323,10 @@ public final class MainActivity extends Activity {
         return connectionMode.getCheckedRadioButtonId() == usbChoice.getId();
     }
 
+    private boolean isTouchpad() {
+        return inputMode.getCheckedRadioButtonId() == touchpadChoice.getId();
+    }
+
     private void showError(String message) {
         errorText.setText(message);
         errorText.setVisibility(message == null ? View.GONE : View.VISIBLE);
@@ -316,11 +339,15 @@ public final class MainActivity extends Activity {
         return layout;
     }
 
-    private void tintRadio(RadioButton button) {
+    private RadioButton choice(String text) {
+        RadioButton button = new RadioButton(this);
+        button.setId(View.generateViewId());
+        button.setText(text);
         button.setTextColor(FOREGROUND);
         button.setButtonTintList(new ColorStateList(
                 new int[][] {new int[] {android.R.attr.state_checked}, new int[0]},
                 new int[] {ACCENT, SECONDARY}));
+        return button;
     }
 
     private TextView label(String text, int size, int color) {
@@ -332,6 +359,10 @@ public final class MainActivity extends Activity {
     }
 
     private void addButton(LinearLayout parent, String text, boolean primary, Runnable action) {
+        addButton(parent, text, primary, 8, action);
+    }
+
+    private void addButton(LinearLayout parent, String text, boolean primary, int verticalMargin, Runnable action) {
         Button button = new Button(this);
         button.setText(text);
         button.setAllCaps(false);
@@ -343,7 +374,7 @@ public final class MainActivity extends Activity {
         button.setPadding(dp(14), 0, dp(14), 0);
         button.setOnClickListener(view -> action.run());
         LinearLayout.LayoutParams dimensions = new LinearLayout.LayoutParams(-2, dp(48));
-        dimensions.setMargins(dp(8), dp(8), 0, dp(8));
+        dimensions.setMargins(dp(8), dp(verticalMargin), 0, dp(verticalMargin));
         parent.addView(button, dimensions);
     }
 

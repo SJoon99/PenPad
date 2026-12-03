@@ -23,6 +23,13 @@ internal interface IPenInput : IDisposable
     void Apply(PenEventKind kind, ushort x, ushort y, ushort pressure);
 }
 
+internal interface IMouseInput : IDisposable
+{
+    void Move(short dx, short dy);
+    void Click();
+    void Scroll(short delta);
+}
+
 internal sealed class PenInputServer
 {
     public const int DefaultPort = 47123;
@@ -37,12 +44,13 @@ internal sealed class PenInputServer
     private readonly Point virtualOrigin;
     private readonly Action<string> onStatus;
     private readonly Func<Rectangle, Point, IPenInput> createPen;
+    private readonly Func<IMouseInput> createMouse;
     private int active;
 
     public PenInputServer(
         PairingStore pairing, IPAddress address, Rectangle monitorBounds, Point virtualOrigin,
         Action<string> onStatus, Func<Rectangle, Point, IPenInput>? createPen = null,
-        int port = DefaultPort)
+        int port = DefaultPort, Func<IMouseInput>? createMouse = null)
     {
         if (!address.Equals(IPAddress.Loopback) && !IsPrivateIPv4(address))
             throw new ArgumentException("사설 IPv4 주소를 선택하세요.", nameof(address));
@@ -54,6 +62,7 @@ internal sealed class PenInputServer
         this.virtualOrigin = virtualOrigin;
         this.onStatus = onStatus;
         this.createPen = createPen ?? ((bounds, origin) => new NativePenInput(bounds, origin));
+        this.createMouse = createMouse ?? (() => new NativeMouseInput());
 
         try
         {
@@ -116,6 +125,7 @@ internal sealed class PenInputServer
     private async Task HandleClientAsync(TcpClient client)
     {
         bool ownsInput = false;
+        bool mouseMode = false;
         string finalStatus = Waiting;
 
         try
@@ -131,7 +141,9 @@ internal sealed class PenInputServer
 
             byte[] hello = new byte[36];
             await stream.ReadExactlyAsync(hello, idle.Token).ConfigureAwait(false);
-            if (!hello.AsSpan(0, 4).SequenceEqual("SPP1"u8))
+            bool supportsScroll = hello.AsSpan(0, 4).SequenceEqual("SPM2"u8);
+            mouseMode = supportsScroll || hello.AsSpan(0, 4).SequenceEqual("SPM1"u8);
+            if (!mouseMode && !hello.AsSpan(0, 4).SequenceEqual("SPP1"u8))
                 return;
 
             ownsInput = Interlocked.CompareExchange(ref active, 1, 0) == 0;
@@ -143,28 +155,24 @@ internal sealed class PenInputServer
                 return;
             }
 
-            using var pen = createPen(monitorBounds, virtualOrigin);
+            using var pen = mouseMode ? null : createPen(monitorBounds, virtualOrigin);
+            using var mouse = mouseMode ? createMouse() : null;
             byte[] response = new byte[9];
             BinaryPrimitives.WriteInt32BigEndian(response.AsSpan(1, 4), monitorBounds.Width);
             BinaryPrimitives.WriteInt32BigEndian(response.AsSpan(5, 4), monitorBounds.Height);
             await stream.WriteAsync(response, idle.Token).ConfigureAwait(false);
-            onStatus("내 탭 연결됨");
+            onStatus(mouseMode ? "내 탭 연결됨 · 마우스 모드" : "내 탭 연결됨");
 
             byte[] packet = new byte[7];
             while (!shutdown.IsCancellationRequested)
             {
                 idle.CancelAfter(IdleTimeout);
                 await stream.ReadExactlyAsync(packet, idle.Token).ConfigureAwait(false);
-                var kind = (PenEventKind)packet[0];
-                if (kind == PenEventKind.Heartbeat)
-                    continue;
-
-                ushort x = BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(1, 2));
-                ushort y = BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(3, 2));
-                ushort pressure = BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(5, 2));
-                if (kind > PenEventKind.Leave || pressure > 1024)
+                bool valid = mouseMode
+                    ? ApplyMousePacket(mouse!, packet, supportsScroll)
+                    : ApplyPenPacket(pen!, packet);
+                if (!valid)
                     return;
-                pen.Apply(kind, x, y, pressure);
             }
         }
         catch (Exception error) when (error is EndOfStreamException or AuthenticationException
@@ -178,7 +186,8 @@ internal sealed class PenInputServer
         }
         catch (Win32Exception error)
         {
-            finalStatus = $"Windows 펜 입력을 전송할 수 없습니다. ({error.NativeErrorCode})";
+            string input = mouseMode ? "마우스" : "펜";
+            finalStatus = $"Windows {input} 입력을 전송할 수 없습니다. ({error.NativeErrorCode})";
         }
         finally
         {
@@ -188,6 +197,47 @@ internal sealed class PenInputServer
                     onStatus(finalStatus);
                 Interlocked.Exchange(ref active, 0);
             }
+        }
+    }
+
+    private static bool ApplyPenPacket(IPenInput pen, ReadOnlySpan<byte> packet)
+    {
+        var kind = (PenEventKind)packet[0];
+        if (kind == PenEventKind.Heartbeat)
+            return true;
+
+        ushort x = BinaryPrimitives.ReadUInt16BigEndian(packet[1..]);
+        ushort y = BinaryPrimitives.ReadUInt16BigEndian(packet[3..]);
+        ushort pressure = BinaryPrimitives.ReadUInt16BigEndian(packet[5..]);
+        if (kind > PenEventKind.Leave || pressure > 1024)
+            return false;
+
+        pen.Apply(kind, x, y, pressure);
+        return true;
+    }
+
+    private static bool ApplyMousePacket(IMouseInput mouse, ReadOnlySpan<byte> packet, bool supportsScroll)
+    {
+        short x = BinaryPrimitives.ReadInt16BigEndian(packet[1..]);
+        short y = BinaryPrimitives.ReadInt16BigEndian(packet[3..]);
+        if (BinaryPrimitives.ReadUInt16BigEndian(packet[5..]) != 0)
+            return false;
+
+        switch (packet[0])
+        {
+            case 0 when x == 0 && y == 0:
+                return true;
+            case 6:
+                mouse.Move(x, y);
+                return true;
+            case 7 when x == 0 && y == 0:
+                mouse.Click();
+                return true;
+            case 8 when supportsScroll && x == 0 && y != 0:
+                mouse.Scroll(y);
+                return true;
+            default:
+                return false;
         }
     }
 
