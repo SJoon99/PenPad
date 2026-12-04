@@ -4,6 +4,16 @@
 #ifndef PayloadDir
   #error Supply the absolute path to the extracted Windows bundle as PayloadDir.
 #endif
+#ifndef TargetArchitecture
+  #define TargetArchitecture "x64"
+#endif
+#if TargetArchitecture == "x64"
+  #define InstallArchitecture "x64os"
+#elif TargetArchitecture == "arm64"
+  #define InstallArchitecture "arm64"
+#else
+  #error TargetArchitecture must be x64 or arm64.
+#endif
 
 #ifndef InstallerAppId
   #define InstallerAppId "SJoon99.PenPad"
@@ -29,8 +39,9 @@ DefaultDirName={localappdata}\Programs\{#InstallerDirectoryName}
 DefaultGroupName={#InstallerAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+; Both packages use the existing AppId and 64-bit mode for in-place upgrades.
+ArchitecturesAllowed={#InstallArchitecture}
+ArchitecturesInstallIn64BitMode={#InstallArchitecture}
 MinVersion=10.0.17763
 CloseApplications=yes
 CloseApplicationsFilter=PenPad.Receiver.exe
@@ -38,7 +49,7 @@ RestartApplications=no
 SetupIconFile=..\Assets\PenPad.ico
 UninstallDisplayIcon={app}\PenPad.Receiver.exe
 VersionInfoVersion={#AppVersion}
-OutputBaseFilename=PenPad-Setup-x64
+OutputBaseFilename=PenPad-Setup-{#TargetArchitecture}
 Compression=lzma2
 SolidCompression=yes
 
