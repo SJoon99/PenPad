@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDisplayName</key>
+    <string>PenPad</string>
+    <key>CFBundleExecutable</key>
+    <string>PenPadReceiver</string>
+    <key>CFBundleIconFile</key>
+    <string>PenPad.icns</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.personal.penpad.receiver</string>
+    <key>CFBundleName</key>
+    <string>PenPad</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>15.0</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>같은 네트워크의 태블릿에서 펜과 터치 입력을 받습니다.</string>
+</dict>
+</plist>

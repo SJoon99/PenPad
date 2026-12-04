@@ -10,13 +10,20 @@
   <a href="https://github.com/SJoon99/PenPad/releases/latest">Windows·Android 다운로드</a>
   · <a href="delivery/README.ko.md">빠른 시작</a>
   · <a href="linux/README.ko.md">Linux 개발판</a>
+  · <a href="macos/README.ko.md">macOS 개발판</a>
   · <a href="ios/README.ko.md">iPadOS 개발판</a>
   · <a href="CHANGELOG.md">변경 기록</a>
 </p>
 
-> **iOS/iPadOS 미테스트** — iPad 앱 개발 소스 · Xcode 빌드와 실기기 검증 대기. [iPad 설치·연결 안내](ios/README.ko.md)
->
-> **Linux 개발판** — 터미널 수신기 · Wayland/X11 대상 · 실제 데스크톱과 탭 연결 검증 대기. [Linux 설치·연결 안내](linux/README.ko.md)
+## PC 수신기 호환성
+
+| 운영체제 | x86‑64 | ARM64 |
+| --- | --- | --- |
+| Windows | 수신기·설치 파일 빌드 확인 · 기존 조합 사용 확인 | 네이티브 수신기·설치 파일 빌드 확인 · 실기기 **미테스트** |
+| [Linux](linux/README.ko.md) | Ubuntu VM 입력 검증 · 실제 데스크톱·탭 **미테스트** | Ubuntu VM 입력 검증 · 실제 데스크톱·탭 **미테스트** |
+| [macOS 15 이상](macos/README.ko.md) | Intel Mac · 빌드·실기기 **미테스트** | Apple Silicon · 빌드·실기기 **미테스트** |
+
+> **iOS/iPadOS 미테스트** · iPad 송신기 개발판 · Xcode 빌드와 실기기 검증 대기. [iPad 설치·연결 안내](ios/README.ko.md)
 
 ## 실행 화면
 
@@ -27,12 +34,12 @@
 ## Windows·갤럭시 탭 설치·연결
 
 - **지원 기기** — Windows 10(1809 이상)·11 x64 · Android 9 이상 S펜 지원 갤럭시 탭
-- **PC** — `PenPad-Setup-x64.exe` 실행 → 시작 메뉴 **PenPad** → PC 모니터 선택
+- **PC** — `PenPad-Setup-x64.exe` 실행 → 시작 메뉴 **PenPad** → PC 모니터 선택. ARM64 설치 파일은 [소스 빌드](BUILD.ko.md#windows-x64arm64)
 - **탭** — APK 열기 → **설치** 또는 **업데이트**
 
 ```mermaid
 flowchart LR
-    tab["갤럭시 탭 · iPad"] -->|"Wi-Fi 또는 Android USB"| pc["Windows · Linux 수신기"]
+    tab["갤럭시 탭 · iPad"] -->|"Wi-Fi 또는 Android USB"| pc["Windows · Linux · macOS 수신기"]
     pc --> output["PC의 커서 · 스크롤 · 필압"]
 ```
 
@@ -59,6 +66,6 @@ flowchart LR
 ## 업데이트·버전 확인
 
 - **업데이트** — 시작 메뉴 **PenPad Updates** → Windows 설치 파일 실행 → 탭 APK **업데이트**
-- **버전 확인** — Windows 창 제목 · 갤럭시 탭 연결 화면과 상태 줄 · Linux 실행 화면
+- **버전 확인** — Windows 창 제목 · macOS 창의 버전 표시 · 갤럭시 탭 연결 화면과 상태 줄 · Linux 시작 화면
 
 [소스 빌드](BUILD.ko.md) · [변경 기록](CHANGELOG.md)
