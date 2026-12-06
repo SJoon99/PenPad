@@ -24,7 +24,7 @@ Windows 10(1809 이상)·11 x64 · Android 9 이상 S펜 지원 갤럭시 탭
 1. PC → `platform-tools` 폴더를 `PenPad-USB.cmd` 옆에 배치 [다운로드](https://developer.android.com/tools/releases/platform-tools)
 2. 탭 → **설정 → 태블릿 정보 → 소프트웨어 정보 → 빌드번호** 7회 탭
 3. 탭 → **설정 → 개발자 옵션 → USB 디버깅** → 데이터 케이블 연결 → 디버깅 승인
-4. PC → **USB만 사용 → 연결 열기** → `PenPad-USB.cmd` **1번**
+4. PC → **USB만 사용 → 연결 열기** → **USB 통로 준비됨** 확인 (Windows 수신기 0.2.4 이상)
 5. 탭 → **USB** → QR 스캔 또는 연결 코드 붙여넣기 → **연결**
 
 ## 조작
@@ -38,5 +38,6 @@ Windows 10(1809 이상)·11 x64 · Android 9 이상 S펜 지원 갤럭시 탭
 
 ## 연결 문제
 
-- USB 재연결 → 탭 잠금 해제·디버깅 승인 확인 → **1번** 재실행
+- 케이블 재연결 → Windows 수신기에서 USB 통로 자동 복구 → 탭에서 **연결**
+- Windows 수신기 0.2.3 이하 → `PenPad-USB.cmd` **1번**으로 USB 통로 열기
 - 탭 교체 → PC의 **탭 등록 해제** → 새 QR로 연결

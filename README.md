@@ -46,9 +46,9 @@ flowchart LR
 | 연결 | 순서 |
 | --- | --- |
 | **Wi-Fi** | PC와 탭을 같은 네트워크에 연결 → PC **연결 열기** → 탭 **Wi-Fi** → QR 스캔 → **연결** |
-| **USB** | 탭 USB 디버깅 승인 → PC **USB만 사용 → 연결 열기** → USB 도우미 **1번** → 탭 **USB** 연결 |
+| **USB** | 탭 USB 디버깅 승인 → PC **USB만 사용 → 연결 열기** → **USB 통로 준비됨** → 탭 **USB** 연결 |
 
-**USB 준비·재연결** — [빠른 시작 안내](delivery/README.ko.md)
+**USB 자동 복구** — Windows 수신기 0.2.4 이상 · 케이블을 다시 꽂으면 수신기가 통로 복구 · 탭에서 **연결**. [Platform-Tools 준비·이전 버전 안내](delivery/README.ko.md)
 
 ## 조작
 
