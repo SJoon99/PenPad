@@ -18,8 +18,11 @@ internal sealed class ReceiverForm : Form
     private readonly Button reset = new() { Text = "탭 등록 해제", AutoSize = true };
     private readonly Label status = new() { Text = "연결 닫힘", AutoSize = true };
     private readonly Label registration = new() { AutoSize = true };
+    private readonly Label usbStatus = new() { AutoSize = true, ForeColor = SystemColors.GrayText,
+        Margin = new Padding(0, 0, 0, 8) };
     private readonly PictureBox qr = new() { SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill };
     private PenInputServer? receiver;
+    private UsbRouteMonitor? usbRoute;
     private string code = "";
     private bool busy;
     private bool allowClose;
@@ -89,13 +92,7 @@ internal sealed class ReceiverForm : Form
             AutoSize = true,
             Margin = new Padding(0, 12, 0, 4),
         }, 0, 3);
-        layout.Controls.Add(new Label
-        {
-            Text = "USB를 사용하려면 USB 연결 스크립트를 실행하세요.",
-            AutoSize = true,
-            ForeColor = SystemColors.GrayText,
-            Margin = new Padding(0, 0, 0, 8),
-        }, 0, 4);
+        layout.Controls.Add(usbStatus, 0, 4);
 
         qr.AccessibleName = "QR 연결 코드";
         qr.Size = new Size(220, 220);
@@ -225,6 +222,12 @@ internal sealed class ReceiverForm : Form
             receiver = new PenInputServer(pairing, adapter.Address, target.Screen.Bounds,
                 SystemInformation.VirtualScreen.Location, value => PostStatus(generation, value));
             status.Text = PenInputServer.Waiting;
+            if (adapter.Address.Equals(IPAddress.Loopback))
+            {
+                usbStatus.Text = "USB 통로 확인 중";
+                usbRoute = new UsbRouteMonitor(PenInputServer.DefaultPort,
+                    value => PostStatus(generation, value, usb: true));
+            }
             UpdateControls();
         }
         catch (Exception error)
@@ -233,7 +236,7 @@ internal sealed class ReceiverForm : Form
         }
     }
 
-    private void PostStatus(int generation, string text)
+    private void PostStatus(int generation, string text, bool usb = false)
     {
         if (!IsHandleCreated || IsDisposed)
             return;
@@ -243,8 +246,13 @@ internal sealed class ReceiverForm : Form
             {
                 if (receiver is null || generation != receiverGeneration)
                     return;
-                status.Text = text;
-                registration.Text = pairing.HasTablet ? "탭 1대 등록됨" : "등록된 탭 없음";
+                if (usb)
+                    usbStatus.Text = text;
+                else
+                {
+                    status.Text = text;
+                    registration.Text = pairing.HasTablet ? "탭 1대 등록됨" : "등록된 탭 없음";
+                }
             }));
         }
         catch (InvalidOperationException) when (!IsHandleCreated || IsDisposed)
@@ -282,7 +290,17 @@ internal sealed class ReceiverForm : Form
 
         receiver = null;
         receiverGeneration++;
-        await running.StopAsync();
+        var route = usbRoute;
+        usbRoute = null;
+        try
+        {
+            if (route is not null)
+                await route.StopAsync();
+        }
+        finally
+        {
+            await running.StopAsync();
+        }
     }
 
     private async Task ResetPairing()
@@ -328,6 +346,8 @@ internal sealed class ReceiverForm : Form
     private void UpdateControls()
     {
         bool running = receiver is not null;
+        if (!running)
+            usbStatus.Text = "USB만 사용을 선택하면 연결 통로를 자동으로 복구합니다.";
         start.Enabled = !busy && !running && monitors.Items.Count > 0 && addresses.Items.Count > 0;
         stop.Enabled = !busy && running;
         monitors.Enabled = !busy && !running;
