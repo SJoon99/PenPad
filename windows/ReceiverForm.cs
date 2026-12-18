@@ -20,6 +20,7 @@ internal sealed class ReceiverForm : Form
     private readonly Label registration = new() { AutoSize = true };
     private readonly Label usbStatus = new() { AutoSize = true, ForeColor = SystemColors.GrayText,
         Margin = new Padding(0, 0, 0, 8) };
+    private readonly Label instructions = new() { AutoSize = true, Margin = new Padding(0, 12, 0, 4) };
     private readonly PictureBox qr = new() { SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill };
     private PenInputServer? receiver;
     private UsbRouteMonitor? usbRoute;
@@ -86,12 +87,7 @@ internal sealed class ReceiverForm : Form
         layout.Controls.Add(statusRow, 0, 0);
         layout.Controls.Add(settings, 0, 1);
         layout.Controls.Add(Buttons(start, stop, refresh), 0, 2);
-        layout.Controls.Add(new Label
-        {
-            Text = "탭의 연결 화면에서 QR을 스캔하거나 연결 코드를 붙여넣으세요.",
-            AutoSize = true,
-            Margin = new Padding(0, 12, 0, 4),
-        }, 0, 3);
+        layout.Controls.Add(instructions, 0, 3);
         layout.Controls.Add(usbStatus, 0, 4);
 
         qr.AccessibleName = "QR 연결 코드";
@@ -101,12 +97,11 @@ internal sealed class ReceiverForm : Form
         layout.Controls.Add(Buttons(copy, reset), 0, 6);
         Controls.Add(layout);
 
-        start.Click += (_, _) => StartListening();
+        start.Click += async (_, _) => await StartListening();
         stop.Click += async (_, _) => await StopListening();
         refresh.Click += (_, _) => RefreshChoices();
         reset.Click += async (_, _) => await ResetPairing();
         copy.Click += (_, _) => CopyCode();
-        addresses.SelectedIndexChanged += (_, _) => RefreshCode();
         FormClosing += CloseAfterStopping;
         FormClosed += (_, _) =>
         {
@@ -181,12 +176,9 @@ internal sealed class ReceiverForm : Form
             .ToArray();
     }
 
-    private void RefreshCode()
+    private void RefreshCode(IPAddress address, int port)
     {
-        if (addresses.SelectedItem is not AddressChoice adapter)
-            return;
-
-        code = pairing.PairingCode(adapter.Address, PenInputServer.DefaultPort);
+        code = pairing.PairingCode(address, port);
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(code, QRCodeGenerator.ECCLevel.M);
         using var imageCode = new PngByteQRCode(data);
@@ -195,7 +187,9 @@ internal sealed class ReceiverForm : Form
         Image? previous = qr.Image;
         qr.Image = new Bitmap(image);
         previous?.Dispose();
-        registration.Text = pairing.HasTablet ? "탭 1대 등록됨" : "등록된 탭 없음";
+        instructions.Text = port == PenInputServer.DefaultPort
+            ? "탭에서 QR을 스캔하거나 연결 코드를 붙여넣으세요."
+            : $"대체 포트 {port} 사용 중 · 포트가 바뀌면 QR을 다시 스캔하세요.";
     }
 
     private void CopyCode()
@@ -210,7 +204,7 @@ internal sealed class ReceiverForm : Form
         }
     }
 
-    private void StartListening()
+    private async Task StartListening()
     {
         if (receiver is not null || monitors.SelectedItem is not MonitorChoice target ||
             addresses.SelectedItem is not AddressChoice adapter)
@@ -221,17 +215,19 @@ internal sealed class ReceiverForm : Form
             int generation = ++receiverGeneration;
             receiver = new PenInputServer(pairing, adapter.Address, target.Screen.Bounds,
                 SystemInformation.VirtualScreen.Location, value => PostStatus(generation, value));
+            RefreshCode(adapter.Address, receiver.Port);
             status.Text = PenInputServer.Waiting;
             if (adapter.Address.Equals(IPAddress.Loopback))
             {
                 usbStatus.Text = "USB 통로 확인 중";
-                usbRoute = new UsbRouteMonitor(PenInputServer.DefaultPort,
+                usbRoute = new UsbRouteMonitor(receiver.Port,
                     value => PostStatus(generation, value, usb: true));
             }
             UpdateControls();
         }
         catch (Exception error)
         {
+            await StopListening();
             MessageBox.Show(this, error.Message, "연결을 열지 못했습니다", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -316,7 +312,6 @@ internal sealed class ReceiverForm : Form
             await StopReceiver();
             status.Text = "연결 닫힘";
             pairing.Reset();
-            RefreshCode();
         }
         catch (Exception error)
         {
@@ -346,8 +341,16 @@ internal sealed class ReceiverForm : Form
     private void UpdateControls()
     {
         bool running = receiver is not null;
+        registration.Text = pairing.HasTablet ? "탭 1대 등록됨" : "등록된 탭 없음";
         if (!running)
+        {
+            code = "";
+            var previous = qr.Image;
+            qr.Image = null;
+            previous?.Dispose();
+            instructions.Text = "연결 열기를 누르면 QR과 연결 코드가 표시됩니다.";
             usbStatus.Text = "USB만 사용을 선택하면 연결 통로를 자동으로 복구합니다.";
+        }
         start.Enabled = !busy && !running && monitors.Items.Count > 0 && addresses.Items.Count > 0;
         stop.Enabled = !busy && running;
         monitors.Enabled = !busy && !running;

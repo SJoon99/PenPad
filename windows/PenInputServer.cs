@@ -34,6 +34,7 @@ internal interface IMouseInput : IDisposable
 internal sealed class PenInputServer
 {
     public const int DefaultPort = 47123;
+    public int Port { get; }
     public const string Waiting = "탭 연결 대기 중";
 
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(5);
@@ -67,14 +68,10 @@ internal sealed class PenInputServer
 
         try
         {
-            StartListening(IPAddress.Loopback, port);
-            if (!address.Equals(IPAddress.Loopback))
-                StartListening(address, port);
+            Port = BindListeners(address, port);
         }
         catch
         {
-            foreach (var listener in listeners)
-                listener.Stop();
             shutdown.Dispose();
             throw;
         }
@@ -94,11 +91,38 @@ internal sealed class PenInputServer
             || (octets[0] == 169 && octets[1] == 254);
     }
 
-    private void StartListening(IPAddress address, int port)
+    private int BindListeners(IPAddress address, int requested)
+    {
+        // Prefer a stable alternative so saved tablet codes survive receiver restarts.
+        // Zero lets Windows allocate a port. The second address must use that same port.
+        int[] candidates = requested == DefaultPort ? [DefaultPort, 37123, 27123, 0, 0, 0] : [requested];
+        for (int i = 0; ; i++)
+        {
+            try
+            {
+                int port = StartListening(IPAddress.Loopback, candidates[i]);
+                if (!address.Equals(IPAddress.Loopback))
+                    StartListening(address, port);
+                return port;
+            }
+            catch (Exception error)
+            {
+                foreach (var listener in listeners)
+                    listener.Stop();
+                listeners.Clear();
+                if (i + 1 >= candidates.Length ||
+                    error is not SocketException { SocketErrorCode: SocketError.AccessDenied or SocketError.AddressAlreadyInUse })
+                    throw;
+            }
+        }
+    }
+
+    private int StartListening(IPAddress address, int port)
     {
         var listener = new TcpListener(address, port) { ExclusiveAddressUse = true };
-        listener.Start(backlog: 4);
         listeners.Add(listener);
+        listener.Start(backlog: 4);
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     private async Task AcceptClientsAsync(TcpListener listener)
