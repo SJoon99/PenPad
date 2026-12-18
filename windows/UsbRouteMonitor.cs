@@ -57,7 +57,7 @@ internal sealed class UsbRouteMonitor
         {
             string[] fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (fields.Length == 3 && fields[1] == port)
-                return fields[2] == port ? ready : "USB 통로 충돌 · 47123번 포트 확인";
+                return fields[2] == port ? ready : $"USB 통로 충돌 · {port} 확인";
         }
 
         string? result = await RunAsync(adb, cancellation, "reverse", "--no-rebind", port, port)
